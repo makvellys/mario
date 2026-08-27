@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Super Mario Pixel Art Engine</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: monospace;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: #050505;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 300px;
+      background-color: #5c94fc;
+      border: 4px solid #fff;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 12px;
+      background: #000;
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      z-index: 20;
+    }
+
+    /* Cenário em Movimento */
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2000px;
+      height: 100%;
+    }
+
+    /* Chão */
+    .ground {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 32px;
+      background: #c84c0c;
+      border-top: 4px solid #fc9838;
+      z-index: 10;
+    }
+
+    /* Nuvens em pixel style */
+    .cloud {
+      position: absolute;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 0 #b4b4b4;
+    }
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+    }
+    .cloud-1 { width: 50px; height: 16px; top: 40px; left: 100px; }
+    .cloud-1::before { width: 20px; height: 20px; top: -8px; left: 8px; }
+    .cloud-2 { width: 70px; height: 18px; top: 35px; left: 450px; }
+    .cloud-2::before { width: 24px; height: 24px; top: -10px; left: 15px; }
+
+    /* PIXEL ART: Mario */
+    #mario {
+      position: absolute;
+      width: 20px;
+      height: 28px;
+      bottom: 32px;
+      left: 60px;
+      z-index: 15;
+    }
+
+    /* Desenho Pixel Art do Mario usando Box-Shadow */
+    .mario-sprite {
+      width: 4px;
+      height: 4px;
+      background: transparent;
+      box-shadow:
+        /* Chapéu */
+        8px 0 #e52521, 12px 0 #e52521, 16px 0 #e52521, 20px 0 #e52521,
+        4px 4px #e52521, 8px 4px #e52521, 12px 4px #e52521, 16px 4px #e52521, 20px 4px #e52521, 24px 4px #e52521,
+        /* Cabeça/Rosto/Bigode */
+        8px 8px #a84000, 12px 8px #f8d870, 16px 8px #000, 20px 8px #f8d870,
+        4px 12px #a84000, 8px 12px #f8d870, 12px 12px #f8d870, 16px 12px #f8d870, 20px 12px #000, 24px 12px #000,
+        8px 16px #a84000, 12px 16px #f8d870, 16px 16px #f8d870, 20px 16px #f8d870,
+        /* Corpinho e Macacão */
+        8px 20px #e52521, 12px 20px #0024f0, 16px 20px #e52521,
+        4px 24px #e52521, 8px 24px #0024f0, 12px 24px #0024f0, 16px 24px #0024f0, 20px 24px #e52521,
+        8px 28px #0024f0, 12px 28px #0024f0, 16px 28px #0024f0,
+        /* Sapatos */
+        4px 32px #a84000, 8px 32px #a84000, 16px 32px #a84000, 20px 32px #a84000;
+    }
+
+    /* PIXEL ART: Goomba */
+    .goomba {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      bottom: 32px;
+      z-index: 12;
+    }
+    .goomba-sprite {
+      width: 4px;
+      height: 4px;
+      background: transparent;
+      box-shadow:
+        8px 0 #a84000, 12px 0 #a84000,
+        4px 4px #a84000, 8px 4px #a84000, 12px 4px #a84000, 16px 4px #a84000,
+        0 8px #a84000, 4px 8px #fff, 8px 8px #000, 12px 8px #fff, 16px 8px #000, 20px 8px #a84000,
+        0 12px #a84000, 4px 12px #f8d870, 8px 12px #f8d870, 12px 12px #f8d870, 16px 12px #f8d870, 20px 12px #a84000,
+        4px 16px #000, 8px 16px #000, 12px 16px #000, 16px 16px #000;
+    }
+
+    /* Canos e Blocos */
+    .pipe {
+      position: absolute;
+      bottom: 32px;
+      width: 36px;
+      background: #00a800;
+      border: 3px solid #000;
+      border-top: 8px solid #005000;
+      z-index: 11;
+    }
+
+    .block-group {
+      position: absolute;
+      bottom: 120px;
+      display: flex;
+    }
+
+    .block {
+      width: 24px;
+      height: 24px;
+      background: #e52521;
+      border: 2px solid #000;
+      box-shadow: inset -2px -2px 0 #801010;
+    }
+
+    .question-block {
+      background: #fc9838;
+      box-shadow: inset -2px -2px 0 #a84000;
+      color: #000;
+      font-weight: bold;
+      text-align: center;
+      line-height: 20px;
+      font-size: 14px;
+    }
+
+    /* Overlay */
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+      text-align: center;
+    }
+    #overlay.hidden { display: none; }
+
+    #overlay-title {
+      font-size: 28px;
+      color: #e52521;
+      text-shadow: 2px 2px #fff;
+      margin-bottom: 12px;
+    }
+
+    button {
+      padding: 12px 28px;
+      background-color: #fc9838;
+      border: 2px solid #fff;
+      color: #000;
+      font-weight: bold;
+      font-size: 16px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* Controles Mobile */
+    #controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+      width: 100%;
+      max-width: 480px;
+    }
+    .btn-action {
+      flex: 1;
+      padding: 15px;
+      background: #222;
+      border: 2px solid #fc9838;
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .btn-action:active { background: #fc9838; color: #000; }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <div id="hud">
+      <div>MARIO<br><span id="score">000000</span></div>
+      <div>MOEDAS<br>x<span id="coins">00</span></div>
+      <div>WORLD<br>1-1</div>
+    </div>
+
+    <div id="world">
+      <div class="cloud cloud-1"></div>
+      <div class="cloud cloud-2"></div>
+
+      <!-- Canos com alturas variáveis -->
+      <div class="pipe" class-type="obstacle" style="left: 220px; height: 48px;"></div>
+      <div class="pipe" class-type="obstacle" style="left: 500px; height: 70px;"></div>
+
+      <!-- Blocos ? -->
+      <div class="block-group" style="left: 320px;">
+        <div class="block question-block" class-type="obstacle">?</div>
+        <div class="block" class-type="obstacle"></div>
+        <div class="block question-block" class-type="obstacle">?</div>
+      </div>
+
+      <!-- Goomba -->
+      <div id="goomba" class="goomba" style="left: 400px;">
+        <div class="goomba-sprite"></div>
+      </div>
+
+      <div class="ground"></div>
+    </div>
+
+    <!-- Mario com Pixel Art -->
+    <div id="mario">
+      <div class="mario-sprite"></div>
+    </div>
+
+    <div id="overlay">
+      <div id="overlay-title">SUPER MARIO</div>
+      <button onclick="startGame(event)">JOGAR</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="btn-action" onclick="triggerJump()">▲ PULAR</div>
+  </div>
+
+  <script>
+    const mario = document.getElementById('mario');
+    const world = document.getElementById('world');
+    const goomba = document.getElementById('goomba');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const scoreElement = document.getElementById('score');
+
+    // Estado da Física
+    let marioY = 32; // Altura em relação ao chão (px)
+    let velocityY = 0;
+    const gravity = 0.8;
+    const jumpForce = 12;
+    let isGrounded = true;
+
+    // Estado do Mundo
+    let worldX = 0;
+    let speed = 3;
+    let score = 0;
+    let isGameOver = true;
+    let gameLoop;
+    let goombaX = 400;
+
+    function triggerJump() {
+      if (isGrounded && !isGameOver) {
+        velocityY = jumpForce;
+        isGrounded = false;
+      }
+    }
+
+    function startGame(e) {
+      if (e) e.stopPropagation();
+      isGameOver = false;
+      score = 0;
+      worldX = 0;
+      marioY = 32;
+      velocityY = 0;
+      goombaX = 400;
+      overlay.classList.add('hidden');
+
+      if (gameLoop) cancelAnimationFrame(gameLoop);
+      update();
+    }
+
+    function update() {
+      if (isGameOver) return;
+
+      // 1. Aplicação da Física Gravitacional
+      marioY += velocityY;
+      velocityY -= gravity;
+
+      // Colisão básica com o chão
+      if (marioY <= 32) {
+        marioY = 32;
+        velocityY = 0;
+        isGrounded = true;
+      }
+
+      mario.style.bottom = marioY + 'px';
+
+      // 2. Movimentação do Mundo (Scroll)
+      worldX -= speed;
+      if (worldX < -1400) worldX = 0;
+      world.style.left = worldX + 'px';
+
+      // 3. Movimentação e Colisão do Goomba
+      let currentGoombaX = goombaX + worldX;
+      
+      // Detecção de Colisão por Caixas Delimitadoras (BoundingBox)
+      const marioRect = mario.getBoundingClientRect();
+      const goombaRect = goomba.getBoundingClientRect();
+
+      if (
+        marioRect.right > goombaRect.left + 4 &&
+        marioRect.left < goombaRect.right - 4 &&
+        marioRect.bottom > goombaRect.top &&
+        marioRect.top < goombaRect.bottom
+      ) {
+        // Se estiver caindo em cima do Goomba (Derrota o inimigo)
+        if (velocityY < 0 && marioRect.bottom - velocityY <= goombaRect.top + 10) {
+          goombaX += 400; // Respawna o goomba mais à frente
+          velocityY = 8; // Pulo de quique
+          score += 200;
+          scoreElement.innerText = String(score).padStart(6, '0');
+        } else {
+          // Colisão lateral (Game Over)
+          endGame();
+          return;
+        }
+      }
+
+      score += 1;
+      scoreElement.innerText = String(score).padStart(6, '0');
+
+      gameLoop = requestAnimationFrame(update);
+    }
+
+    function endGame() {
+      isGameOver = true;
+      overlayTitle.innerText = "GAME OVER";
+      overlay.classList.remove('hidden');
+    }
+
+    // Suporte Teclado (Espaço)
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (isGameOver) startGame();
+        else triggerJump();
+      }
+    });
+  </script>
+</body>
+</html>
